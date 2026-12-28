@@ -182,6 +182,7 @@ with open(output_map, "w", encoding="utf-8") as handle:
 PY
 (cd "$OUT" && xcrun --sdk iphoneos swiftc -target "$ROBERTUI_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -Onone \
     -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
+    -Xcc -I"$ROOT" \
     -import-objc-header "$ROOT/RobertUI-Bridging-Header.h" \
     -c "${ROBERTUI_SOURCES[@]}" -output-file-map "$ROBERTUI_OUTPUT_MAP") \
     || fail "swiftc could not compile the RobertUI SwiftUI sources"
