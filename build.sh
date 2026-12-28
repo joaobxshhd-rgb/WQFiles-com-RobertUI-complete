@@ -149,12 +149,19 @@ while IFS= read -r swift_source; do
     ROBERTUI_SOURCES+=("$swift_source")
 done < <(find "$ROOT/RobertUI" -type f -name '*.swift' | sort)
 [[ "${#ROBERTUI_SOURCES[@]}" -gt 0 ]] || fail "RobertUI contains no Swift sources"
-xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
+ROBERTUI_OBJECTS=()
+for swift_source in "${ROBERTUI_SOURCES[@]}"; do
+    swift_name=$(basename "${swift_source%.swift}")
+    ROBERTUI_OBJECTS+=("$OUT/$swift_name.o")
+done
+(cd "$OUT" && xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
     -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
     -import-objc-header "$ROOT/RobertUI-Bridging-Header.h" \
-    -c "${ROBERTUI_SOURCES[@]}" -o "$ROBERTUI_OBJECT" \
+    -emit-object "${ROBERTUI_SOURCES[@]}") \
     || fail "swiftc could not compile the RobertUI SwiftUI sources"
-[[ -f "$ROBERTUI_OBJECT" ]] || fail "swiftc wrote no RobertUI object"
+for object in "${ROBERTUI_OBJECTS[@]}"; do
+    [[ -f "$object" ]] || fail "swiftc wrote no RobertUI object: $object"
+done
 # The .3105 package codec (no App Intents): its own object.
 SWIFT_3105_OBJECT="$OUT/WQ3105.o"
 xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
@@ -166,7 +173,7 @@ xcrun --sdk iphoneos clang -fobjc-arc -fmodules -fmodules-cache-path="$OUT/Modul
     -isysroot "$SDK" -Wall -Wextra -Werror -O2 ${WQ_EXTRA_CFLAGS:-} \
     -framework UIKit -framework Foundation -framework Security -framework UniformTypeIdentifiers -framework JavaScriptCore -framework Photos \
     -weak_framework AppIntents \
-    WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQHotdog.m WQWindows.m WQPhotos.m WQ3105.m main.m "$SWIFT_OBJECT" "$SWIFT_3105_OBJECT" "$ROBERTUI_OBJECT" \
+    WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQHotdog.m WQWindows.m WQPhotos.m WQ3105.m main.m "$SWIFT_OBJECT" "$SWIFT_3105_OBJECT" "${ROBERTUI_OBJECTS[@]}" \
     -L "$SDK/usr/lib/swift" -L "$SWIFT_COMPAT_LIBS" -Xlinker -rpath -Xlinker /usr/lib/swift -lsqlite3 -lz -o "$APP/WQFiles"
 LINKED_SDK=$(build_version_field sdk "$APP/WQFiles")
 LINKED_SDK_NUMBER=$(sdk_number "$LINKED_SDK") || fail "can't read the SDK the binary is linked with (vtool reported '$LINKED_SDK')"
