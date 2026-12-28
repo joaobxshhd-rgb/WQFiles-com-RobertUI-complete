@@ -1,0 +1,29 @@
+name: Build WQFiles IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+      - name: Build IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          WQ_SKIP_PREFLIGHT=1 WQFILES_FINAL_IPA="$RUNNER_TEMP/out/WQFiles.ipa" bash build.sh
+      - name: Upload build log
+        if: failure()
+        run: echo build failed
+      - name: Upload IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: WQFiles-ipa
+          path: ${{ runner.temp }}/out/WQFiles.ipa
+          if-no-files-found: warn
