@@ -5,7 +5,8 @@ import Combine
 
 enum AirLiftTransportError: LocalizedError {
     case tunnelUnavailable
-    case fileOperation(String)
+    case fileOperation(String, String, String)
+    case fileServiceOperation(String, String, String)
     case notConnected
     case fileServiceUnavailable(String, String)
     case pairingMissing
@@ -13,7 +14,10 @@ enum AirLiftTransportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .tunnelUnavailable: return "AirLift tunnel unavailable (not linked in this WQ build)"
-        case .fileOperation(let s): return s
+        case .fileOperation(let operation, let path, let reason):
+            return "AirLift file operation \(operation) [\(path)]: \(reason)"
+        case .fileServiceOperation(let operation, let path, let reason):
+            return "AirLift FileService operation \(operation) [\(path)]: \(reason)"
         case .notConnected: return "AirLift not connected"
         case .fileServiceUnavailable(let bid, let reason): return "FileService \(bid): \(reason)"
         case .pairingMissing: return "AirLift pairing file missing"
@@ -43,7 +47,7 @@ final class AirLiftAFCFileSystem {
     }
 
     private func unavailable(_ op: String, _ path: String) -> Error {
-        AirLiftTransportError.fileOperation("AirLift AFC \(op) unavailable for \(path) (stub)")
+        AirLiftTransportError.fileOperation(op, path, "AirLift AFC unavailable (stub)")
     }
 
     func info(path: String) throws -> Entry? {
@@ -100,6 +104,11 @@ final class AirLiftFileServiceClient {
     init(bundleID: String) { self.bundleID = bundleID }
 
     func readFile(path: String) throws -> Data {
+        throw AirLiftTransportError.fileServiceUnavailable(bundleID, "stub")
+    }
+
+    func readFileIfPresent(path: String) throws -> Data? {
+        _ = path
         throw AirLiftTransportError.fileServiceUnavailable(bundleID, "stub")
     }
 
