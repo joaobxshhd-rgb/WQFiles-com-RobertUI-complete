@@ -18,7 +18,6 @@
 #import "WQMediaStream.h"
 #import "WQPhotos.h"
 #import "WQPlistEditor.h"
-#import "WQPlistEditorSupport.h"
 #import "WQScanJournal.h"
 #import "WQSharing.h"
 #import "WQSQLiteSave.h"
