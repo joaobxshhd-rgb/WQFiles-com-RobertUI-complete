@@ -402,7 +402,7 @@ final class FFProxyPacketTunnel: NEPacketTunnelProvider {
         if let f = udpFlows[key] {
             touchUDP(f, key: key)
             f.conn.send(content: p.payload, completion: .contentProcessed { [weak self] err in
-                if let err = err { self?.queue.async { self?.dropUDP(key) } }
+                if err != nil { self?.queue.async { self?.dropUDP(key) } }
             })
             return
         }
@@ -420,7 +420,7 @@ final class FFProxyPacketTunnel: NEPacketTunnelProvider {
         startUDPReceive(f, key: key)
         touchUDP(f, key: key)
         conn.send(content: p.payload, completion: .contentProcessed { [weak self] err in
-            if let err = err { self?.queue.async { self?.dropUDP(key) } }
+            if err != nil { self?.queue.async { self?.dropUDP(key) } }
         })
     }
 
@@ -498,7 +498,7 @@ final class FFProxyPacketTunnel: NEPacketTunnelProvider {
         }
         dnsPending.append((p.srcIP, p.sport, Self.dnsQuestionName(p.payload)))
         dnsConn?.send(content: p.payload, completion: .contentProcessed { [weak self] err in
-            if let err = err {
+            if err != nil {
                 self?.queue.async {
                     self?.dnsBroken = true
                     self?.dnsPending.removeAll()
