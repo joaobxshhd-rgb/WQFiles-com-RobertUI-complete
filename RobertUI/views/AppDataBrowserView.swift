@@ -1,6 +1,13 @@
 import SwiftUI
 import UIKit
 
+private func iconForBundleID(_ bundleID: String) -> UIImage? {
+    // App bundles are not readable through the supported container routes;
+    // keep the generic SwiftUI icon when no cached icon is available.
+    _ = bundleID
+    return nil
+}
+
 struct AppDataBrowserView: View {
     @Environment(\.appLanguage) private var language
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
