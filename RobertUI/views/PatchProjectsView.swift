@@ -552,29 +552,10 @@ private struct PatchProjectDetailView: View {
         guard let item else { return }
         isWorking = true
         Task.detached(priority: .userInitiated) {
-            do {
-                await MainActor.run {
-                    store.reload()
-                    isWorking = false
-                    shareRequest = PatchShareRequest(url: item.packageURL)
-                }
-            } catch let error as PatchPackageError {
-                await MainActor.run {
-                    isWorking = false
-                    actionAlert = PatchStoreAlert(
-                        titleKey: "common.failed",
-                        messageKey: error.localizationKey,
-                        messageArgument: error.localizationArgument
-                    )
-                }
-            } catch {
-                await MainActor.run {
-                    isWorking = false
-                    actionAlert = PatchStoreAlert(
-                        titleKey: "common.failed",
-                        messageKey: "patch.error.invalid_project"
-                    )
-                }
+            await MainActor.run {
+                store.reload()
+                isWorking = false
+                shareRequest = PatchShareRequest(url: item.packageURL)
             }
         }
     }
