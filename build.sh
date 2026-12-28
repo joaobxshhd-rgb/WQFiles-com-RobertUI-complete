@@ -144,7 +144,10 @@ xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQF
 # so every RobertUI source must be compiled and linked into the same binary.
 # The previous build only compiled the Shortcuts and 3105 helper files, which
 # made the app silently fall back to the legacy Objective-C interface.
-mapfile -t ROBERTUI_SOURCES < <(find "$ROOT/RobertUI" -type f -name '*.swift' | sort)
+ROBERTUI_SOURCES=()
+while IFS= read -r swift_source; do
+    ROBERTUI_SOURCES+=("$swift_source")
+done < <(find "$ROOT/RobertUI" -type f -name '*.swift' | sort)
 [[ "${#ROBERTUI_SOURCES[@]}" -gt 0 ]] || fail "RobertUI contains no Swift sources"
 xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
     -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
