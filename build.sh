@@ -179,7 +179,7 @@ for source in sources:
 with open(output_map, "w", encoding="utf-8") as handle:
     json.dump(mapping, handle)
 PY
-(cd "$OUT" && xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
+(cd "$OUT" && xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -Onone \
     -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
     -import-objc-header "$ROOT/RobertUI-Bridging-Header.h" \
     -c "${ROBERTUI_SOURCES[@]}" -output-file-map "$ROBERTUI_OUTPUT_MAP") \
