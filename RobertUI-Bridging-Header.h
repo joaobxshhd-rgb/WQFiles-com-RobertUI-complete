@@ -2,6 +2,7 @@
 // Keep the existing Shortcuts API and expose the Objective-C services used by
 // the SwiftUI screens and helpers.
 #import "WQShortcuts.h"
+#import "RobertUI/Bridging-Header.h"
 #import "WQAccess.h"
 #import "WQAccessSafety.h"
 #import "WQApps.h"
