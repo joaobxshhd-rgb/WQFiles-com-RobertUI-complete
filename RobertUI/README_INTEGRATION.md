@@ -1,19 +1,24 @@
-# RobertUI → WQ Files integration
+# RobertUI → WQ Files
 
-## Xcode / Theos notes
+## Compile sources (required)
+- All `RobertUI/**/*.swift`
+- `RobertUI/helpers/WQAccessShims.m`
+- `RobertUI/helpers/KernelExploitShims.m`
+- `RobertUI/helpers/AirLiftFFIShims.m`
 
-1. Add all files under `RobertUI/` to the WQFiles target (Swift + `helpers/WQAccessShims.m` + `helpers/KernelExploitShims.m`).
-2. Set **Objective-C Bridging Header** to `RobertUI/Bridging-Header.h`.
-3. Enable modules / Swift; link `NetworkExtension` if Proxy tab is included.
-4. Entry: `main.m` already calls `WQRobertUIRoot.makeRootViewController` when the class is linked. App boots: calculadora → login → game select → patches.
-5. AirLift / kexploit / MCM are **stubbed**. Patch apply uses:
-   - `ContainerStore.resolveAppContainerPathViaWQ` (`wq_ls_container_paths` + `wq_bundle_id_for_container`)
-   - `wq_grant` / `wq_hotdog_token`
-   - `PatchTransaction` direct path under the game data container
-6. Do not link Robert `AirliftFFI` / kexploit objects unless you intentionally restore that path.
-7. Free Fire bundle IDs: `com.dts.freefireth`, `com.dts.freefiremax`.
+## Bridging Header
+`RobertUI/Bridging-Header.h`
 
-## License API
+## AirLift
+**Not linked.** Full stub surface so `PatchTransaction.swift` typechecks:
+- `AirLiftAFCFileSystem` (info, digestFile, removePath, writeAtomically, …)
+- `withExclusiveAirTrafficWrite`, `withFileService`, `withRootAFC`, …
+- C: `al_exploit_write_dir`, `al_find_app_container`, `al_string_free`, …
 
-- Base: `https://painel.proxysystem.org/catalogo/patches76`
-- `POST .../api/mobile/license/check` body `{"key","deviceId"}`
+AirLift calls fail at runtime and `DevicePatchService` falls through to **WQ direct path** (`wq_grant` / hotd0g + LaunchServices).
+
+## Entry
+`main.m` → `WQRobertUIRoot.makeRootViewController` when linked.
+
+## Bypass Hora
+UI + HTTP sync included. PacketTunnel.appex is **not** in this tree — VPN tunnel needs that extension in the Xcode target if you want full bypass network path.

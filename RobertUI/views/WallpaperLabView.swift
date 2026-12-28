@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 import UniformTypeIdentifiers
 
 private enum WallpaperPickerPolicy {
@@ -7,7 +6,6 @@ private enum WallpaperPickerPolicy {
     static let allowedContentTypes: [UTType] = [packageType, .data]
 }
 
-@available(iOS 16.0, *)
 struct WallpaperLabView: View {
     @Environment(\.appLanguage) private var language
     @State private var report: WallpaperAccessReport?
@@ -23,13 +21,6 @@ struct WallpaperLabView: View {
 
     private var selectedPackage: WallpaperStagedPackage? {
         packages.first { $0.id == selectedPackageID }
-    }
-
-    private func openApplicationForBundleID(_ bundleID: String) -> Bool {
-        guard let url = URL(string: "\(bundleID)://") else { return false }
-        guard UIApplication.shared.canOpenURL(url) else { return false }
-        UIApplication.shared.open(url)
-        return true
     }
 
     private var activeReceipts: [WallpaperInstallReceipt] {

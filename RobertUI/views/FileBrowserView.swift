@@ -1146,10 +1146,9 @@ struct FileBrowserView: View {
                 if ContainerAccessPolicy.shouldAttemptMCM(bundleID: targetBundleID),
                    let targetBundleID {
                     var activationError: NSString?
-                    let activatedPath = MCMActivateContainerPath(2, targetBundleID, false, &activationError)
-                    handle = activatedPath == nil ? -1 : 0
+                    handle = MCMActivateContainer(2, targetBundleID, false, &activationError)
                     let detail = activationError.map { String($0) } ?? "none"
-                    log("filebrowser: MCM activate \(targetBundleID) -> \(activatedPath ?? "none"), detail=\(detail)")
+                    log("filebrowser: MCM activate \(targetBundleID) -> \(handle), detail=\(detail)")
                 }
                 if handle < 0 {
                     handle = ContainerStore.grantContainerAccess(path)
