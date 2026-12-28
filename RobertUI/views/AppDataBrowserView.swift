@@ -354,7 +354,6 @@ private enum AppBrowserOverlayState: Equatable {
 struct BrowserAppIcon: View {
     let app: InstalledApp
     @State private var resolvedIcon: UIImage?
-    @State private var didRequestIcon = false
 
     init(app: InstalledApp) {
         self.app = app
@@ -376,16 +375,5 @@ struct BrowserAppIcon: View {
         .frame(width: AppTheme.appIconSize, height: AppTheme.appIconSize)
         .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
         .accessibilityHidden(true)
-        .onAppear {
-            guard resolvedIcon == nil, !didRequestIcon else { return }
-            didRequestIcon = true
-            let bundleID = app.bundleID
-            DispatchQueue.global(qos: .utility).async {
-                let icon = iconForBundleID(bundleID)
-                DispatchQueue.main.async {
-                    resolvedIcon = icon
-                }
-            }
-        }
     }
 }
