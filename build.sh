@@ -127,6 +127,7 @@ SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 # further down.
 SWIFT_TARGET="arm64-apple-ios$MINIMUM_IOS_VERSION"
 SWIFT_OBJECT="$OUT/WQShortcutsIntents.o"
+ROBERTUI_OBJECT="$OUT/RobertUI.o"
 # Below iOS 15.4 the Swift object asks for the toolchain's static
 # compatibility libraries (swiftCompatibility56, ...), which aren't in the SDK.
 SWIFT_COMPAT_LIBS="$(dirname "$(dirname "$(xcrun --sdk iphoneos --find swiftc)")")/lib/swift/iphoneos"
@@ -139,6 +140,18 @@ xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQF
     -Xfrontend -const-gather-protocols-file -Xfrontend "$OUT/appintents-protocols.json" \
     -c WQShortcuts.swift -o "$SWIFT_OBJECT"
 [[ -f "$SWIFT_OBJECT" && -f "$OUT/WQShortcutsIntents.swiftconstvalues" ]] || fail "swiftc wrote no Shortcuts object or constant values"
+# The shipped front end is SwiftUI. main.m discovers WQRobertUIRoot at runtime,
+# so every RobertUI source must be compiled and linked into the same binary.
+# The previous build only compiled the Shortcuts and 3105 helper files, which
+# made the app silently fall back to the legacy Objective-C interface.
+mapfile -t ROBERTUI_SOURCES < <(find "$ROOT/RobertUI" -type f -name '*.swift' | sort)
+[[ "${#ROBERTUI_SOURCES[@]}" -gt 0 ]] || fail "RobertUI contains no Swift sources"
+xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
+    -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
+    -import-objc-header "$ROOT/RobertUI-Bridging-Header.h" \
+    -c "${ROBERTUI_SOURCES[@]}" -o "$ROBERTUI_OBJECT" \
+    || fail "swiftc could not compile the RobertUI SwiftUI sources"
+[[ -f "$ROBERTUI_OBJECT" ]] || fail "swiftc wrote no RobertUI object"
 # The .3105 package codec (no App Intents): its own object.
 SWIFT_3105_OBJECT="$OUT/WQ3105.o"
 xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
@@ -150,7 +163,7 @@ xcrun --sdk iphoneos clang -fobjc-arc -fmodules -fmodules-cache-path="$OUT/Modul
     -isysroot "$SDK" -Wall -Wextra -Werror -O2 ${WQ_EXTRA_CFLAGS:-} \
     -framework UIKit -framework Foundation -framework Security -framework UniformTypeIdentifiers -framework JavaScriptCore -framework Photos \
     -weak_framework AppIntents \
-    WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQHotdog.m WQWindows.m WQPhotos.m WQ3105.m main.m "$SWIFT_OBJECT" "$SWIFT_3105_OBJECT" \
+    WQCore.m WQAccess.m WQScanTask.m WQLocalization.m WQLaunchServices.m WQUI.m WQSharing.m WQApps.m WQCache.m WQPlistEditor.m WQHexViewer.m WQSQLiteViewer.m WQSQLiteSave.m WQHealth.m WQTrash.m WQArchive.m WQSyntax.m WQMediaStream.m WQWebServer.m WQTheme.m WQInspector.m WQShortcuts.m WQCrash.m WQHotdog.m WQWindows.m WQPhotos.m WQ3105.m main.m "$SWIFT_OBJECT" "$SWIFT_3105_OBJECT" "$ROBERTUI_OBJECT" \
     -L "$SDK/usr/lib/swift" -L "$SWIFT_COMPAT_LIBS" -Xlinker -rpath -Xlinker /usr/lib/swift -lsqlite3 -lz -o "$APP/WQFiles"
 LINKED_SDK=$(build_version_field sdk "$APP/WQFiles")
 LINKED_SDK_NUMBER=$(sdk_number "$LINKED_SDK") || fail "can't read the SDK the binary is linked with (vtool reported '$LINKED_SDK')"
