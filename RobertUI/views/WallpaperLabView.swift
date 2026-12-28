@@ -1,6 +1,14 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+// The corrected source tree does not ship the private LaunchServices opener
+// used by the legacy build. Keep the SwiftUI workflow usable and report that
+// the user must open PosterBoard manually instead of failing compilation.
+private func openApplicationForBundleID(_ bundleID: String) -> Bool {
+    _ = bundleID
+    return false
+}
+
 private enum WallpaperPickerPolicy {
     static let packageType = UTType(filenameExtension: "tendies") ?? .data
     static let allowedContentTypes: [UTType] = [packageType, .data]
