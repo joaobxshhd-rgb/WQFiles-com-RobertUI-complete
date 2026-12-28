@@ -1,0 +1,23 @@
+workflows:
+  wqfiles-ios:
+    name: WQFiles iOS — RobertUI completo
+    instance_type: mac_mini_m2
+    environment:
+      xcode: 27.3
+      vars:
+        WQ_SKIP_PREFLIGHT: '1'
+    scripts:
+      - name: Compilar IPA completo
+        script: |
+          set -euo pipefail
+          mkdir -p build
+          WQFILES_FINAL_IPA="$CM_BUILD_DIR/build/WQFiles.ipa" bash build.sh
+    artifacts:
+      - build/WQFiles.ipa
+    publishing:
+      email:
+        recipients:
+          - liliansouza1490@gmail.com
+        notify:
+          success: true
+          failure: true
