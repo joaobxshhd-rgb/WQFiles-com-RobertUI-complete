@@ -150,14 +150,39 @@ while IFS= read -r swift_source; do
 done < <(find "$ROOT/RobertUI" -type f -name '*.swift' | sort)
 [[ "${#ROBERTUI_SOURCES[@]}" -gt 0 ]] || fail "RobertUI contains no Swift sources"
 ROBERTUI_OBJECTS=()
+ROBERTUI_OUTPUT_MAP="$OUT/RobertUI-output-map.json"
 for swift_source in "${ROBERTUI_SOURCES[@]}"; do
     swift_name=$(basename "${swift_source%.swift}")
     ROBERTUI_OBJECTS+=("$OUT/$swift_name.o")
 done
+# A single driver invocation with an output map lets Swift batch/type-check the
+# module while still producing linkable objects for clang.
+python3 - "$ROBERTUI_OUTPUT_MAP" "$OUT" "${ROBERTUI_SOURCES[@]}" <<'PY'
+import json
+import os
+import sys
+
+output_map, out_dir, *sources = sys.argv[1:]
+mapping = {
+    "": {
+        "swiftmodule": os.path.join(out_dir, "RobertUI.swiftmodule"),
+        "swiftdoc": os.path.join(out_dir, "RobertUI.swiftdoc"),
+        "swift-dependencies": os.path.join(out_dir, "RobertUI.swiftdeps"),
+    }
+}
+for source in sources:
+    stem = os.path.splitext(os.path.basename(source))[0]
+    mapping[source] = {
+        "object": os.path.join(out_dir, stem + ".o"),
+        "dependencies": os.path.join(out_dir, stem + ".d"),
+    }
+with open(output_map, "w", encoding="utf-8") as handle:
+    json.dump(mapping, handle)
+PY
 (cd "$OUT" && xcrun --sdk iphoneos swiftc -target "$SWIFT_TARGET" -sdk "$SDK" -module-name WQFiles -parse-as-library -O \
     -swift-version 5 -warnings-as-errors -module-cache-path "$OUT/ModuleCache" \
     -import-objc-header "$ROOT/RobertUI-Bridging-Header.h" \
-    -emit-object "${ROBERTUI_SOURCES[@]}") \
+    -c "${ROBERTUI_SOURCES[@]}" -output-file-map "$ROBERTUI_OUTPUT_MAP") \
     || fail "swiftc could not compile the RobertUI SwiftUI sources"
 for object in "${ROBERTUI_OBJECTS[@]}"; do
     [[ -f "$object" ]] || fail "swiftc wrote no RobertUI object: $object"
